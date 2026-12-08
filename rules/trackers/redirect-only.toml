@@ -1,0 +1,25 @@
+# Click trackers whose destination is encrypted or stored server-side. They cannot be decoded
+# offline; only following the redirect (an explicit choice of the visitor) reveals the destination.
+name = "Opaque e-mail click tracker"
+hosts = [
+  "ct.sendgrid.net",       # SendGrid
+  "list-manage.com",       # Mailchimp
+  "mandrillapp.com",       # Mailchimp Transactional
+  "hubspotlinks.com",      # HubSpot
+  "klclick.com",           # Klaviyo
+  "klclick1.com",
+  "klclick2.com",
+  "klclick3.com",
+  "protect-eu.mimecast.com", # Mimecast URL Protect
+  "protect-us.mimecast.com",
+  "protect-za.mimecast.com",
+  "protect-au.mimecast.com",
+  "rs6.net",               # Constant Contact
+]
+redirect_required = true
+
+[[test]]
+input = "https://u1234.ct.sendgrid.net/ls/click?upn=AbCdEf123-2BxYz"
+
+[[test]]
+input = "https://example.us1.list-manage.com/track/click?u=abc&id=def&e=123"

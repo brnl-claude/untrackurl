@@ -4,7 +4,7 @@ Remove tracking from links in e-mails. Paste a tracked link and get the real des
 UntrackURL unwraps click-tracking redirects (such as `awstrack.me`, SendGrid or Mailchimp) by
 decoding them offline, and strips tracking parameters such as `utm_*`.
 
-> Status: early development. The decoder engine, web page and API are being built.
+> Status: early development. The decoder engine works; the web page and API are being built.
 
 ## Run
 
@@ -33,5 +33,8 @@ New tracker patterns are very welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT)
+The ClearURLs rule data in `rules/clearurls/` is from [ClearURLs/Rules](https://github.com/ClearURLs/Rules)
+and is licensed under the [LGPL-3.0](rules/clearurls/LICENSE).
+
+Everything else is licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT)
 at your option.
