@@ -1,0 +1,13 @@
+# Awin affiliate links: the destination is in `ued` (or `p`).
+name = "Awin affiliate link"
+hosts = ["awin1.com"]
+
+[[unwrap]]
+param = "ued"
+
+[[unwrap]]
+param = "p"
+
+[[test]]
+input = "https://www.awin1.com/cread.php?awinmid=1234&awinaffid=5678&ued=https%3A%2F%2Fwww.example.nl%2Fproduct%2F42"
+expected = "https://www.example.nl/product/42"

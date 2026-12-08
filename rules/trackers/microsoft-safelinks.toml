@@ -1,0 +1,10 @@
+# Microsoft Defender / Outlook Safe Links.
+name = "Microsoft Safe Links"
+hosts = ["safelinks.protection.outlook.com"]
+
+[[unwrap]]
+param = "url"
+
+[[test]]
+input = "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fpage%3Fa%3D1&data=05%7C02%7Cuser%40example.com%7Cabc&sdata=xyz%3D&reserved=0"
+expected = "https://example.com/page?a=1"

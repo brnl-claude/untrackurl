@@ -11,6 +11,31 @@ Tracker rules live as data files under `rules/` (TOML), not in Rust code.
 Every rule must ship with at least one test case: an example tracked URL and
 the expected clean URL.
 
+Each tracker is one file in `rules/trackers/`, for example:
+
+```toml
+name = "Microsoft Safe Links"
+hosts = ["safelinks.protection.outlook.com"]   # also matches subdomains
+
+[[unwrap]]
+param = "url"            # take the destination from this query parameter
+# capture = '^/L\d+/([^/?]+)'  # ...or from capture group 1 of a regex on the path (+ ?query)
+# path = '^/click'       # optional: only when the path matches
+# decode = "percent"     # percent (default) | base64 | base64url | none
+
+[[test]]
+input = "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2F&data=x"
+expected = "https://example.com/"
+```
+
+If the destination is encrypted or stored server-side, set `redirect_required = true` instead of
+`[[unwrap]]` rules and leave `expected` out of the tests. `cargo test` runs every `[[test]]`.
+Try a URL locally with `cargo run --example clean -- '<url>'`.
+
+Tracking parameters (`utm_*`, `fbclid`, …) are removed using the
+[ClearURLs rules](https://github.com/ClearURLs/Rules) in `rules/clearurls/` (LGPL-3.0). Improvements
+to those rules are best sent upstream.
+
 Never include real personal data in examples. Replace tracking IDs, names,
 email addresses, parcel codes and similar values with fake ones.
 
