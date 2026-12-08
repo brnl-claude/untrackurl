@@ -1,0 +1,26 @@
+[package]
+name = "untrackurl"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Remove tracking from links in e-mails: unwrap click-tracking redirects and strip tracking parameters."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/brnl-claude/untrackurl"
+readme = "README.md"
+publish = false
+
+[dependencies]
+axum = "0.8"
+serde = { version = "1.0.229", features = ["derive"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tracing = "0.1.44"
+tracing-subscriber = "0.3.23"
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

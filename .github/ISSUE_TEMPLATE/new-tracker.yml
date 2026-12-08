@@ -1,0 +1,38 @@
+name: New tracker / URL pattern
+description: Ask UntrackURL to recognise and clean a new tracker or redirect pattern
+labels: ["tracker"]
+body:
+  - type: input
+    id: service
+    attributes:
+      label: Tracker / service name
+      description: The service or sender that adds the tracking, e.g. AWS SES click tracking, SendGrid, Mailchimp
+      placeholder: "e.g. SendGrid"
+    validations:
+      required: true
+  - type: textarea
+    id: tracked-url
+    attributes:
+      label: Example tracked URL
+      description: |
+        **Anonymise this URL before pasting it.** Replace tracking IDs, names,
+        email addresses, parcel codes and any other personal data with fake
+        values (for example `abc123` or `example@example.com`).
+      placeholder: "https://example.com/t/abc123?utm_source=newsletter"
+    validations:
+      required: true
+  - type: textarea
+    id: clean-url
+    attributes:
+      label: Expected clean URL
+      description: The URL you expect after tracking has been removed. Use the same anonymised values.
+      placeholder: "https://destination.example.org/page"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything else that helps, such as how the redirect works or edge cases.
+    validations:
+      required: false
