@@ -28,6 +28,26 @@ The API allows cross-origin requests, so browser extensions can use it.
 | `RESOLVE_MAX_HOPS` | `10` | Maximum redirects followed |
 | `TRUST_FORWARDED_FOR` | `false` | Take the client IP from `X-Forwarded-For` (enable behind a reverse proxy) |
 
+## Kubernetes
+
+A Helm chart is published with every release to `oci://harbor.my.cloud64.net/untrackurl/charts/untrackurl`.
+See [`charts/untrackurl/values.yaml`](charts/untrackurl/values.yaml) for all options.
+
+```sh
+kubectl create secret generic protonvpn --from-literal=WIREGUARD_PRIVATE_KEY='<key>'
+helm install untrackurl oci://harbor.my.cloud64.net/untrackurl/charts/untrackurl \
+  --set httpRoute.enabled=true --set 'httpRoute.hostnames[0]=untrackurl.example.com' \
+  --set vpn.enabled=true --set vpn.existingSecret=protonvpn
+```
+
+- **Gateway API**: `httpRoute.*` creates an HTTPRoute; Traefik terminates TLS.
+- **ProtonVPN**: `vpn.enabled` adds a [gluetun](https://github.com/qdm12/gluetun) sidecar, so all
+  outgoing traffic of the pod (the redirect check, and DNS) goes through ProtonVPN. Credentials come
+  from `vpn.existingSecret` (keys `WIREGUARD_PRIVATE_KEY`, or `OPENVPN_USER` and `OPENVPN_PASSWORD`
+  with `vpn.type=openvpn`) or from values. Needs the `NET_ADMIN` capability and `/dev/net/tun`.
+- **Authelia**: `authelia.enabled` adds a Traefik ForwardAuth middleware to the route;
+  `authelia.protectApi=false` keeps `/api/` public for the browser extension.
+
 ## Privacy
 
 Submitted URLs are never logged or stored. Following a redirect server-side is only ever done when

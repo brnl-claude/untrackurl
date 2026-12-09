@@ -1,0 +1,129 @@
+{{- if .Values.vpn.enabled }}
+{{- if not (has .Values.vpn.type (list "wireguard" "openvpn")) }}
+{{- fail "vpn.type must be wireguard or openvpn" }}
+{{- end }}
+{{- if and (not .Values.vpn.existingSecret) (eq .Values.vpn.type "wireguard") (not .Values.vpn.wireguardPrivateKey) }}
+{{- fail "vpn.enabled with WireGuard needs vpn.existingSecret or vpn.wireguardPrivateKey" }}
+{{- end }}
+{{- if and (not .Values.vpn.existingSecret) (eq .Values.vpn.type "openvpn") (not (and .Values.vpn.openvpnUser .Values.vpn.openvpnPassword)) }}
+{{- fail "vpn.enabled with OpenVPN needs vpn.existingSecret or vpn.openvpnUser and vpn.openvpnPassword" }}
+{{- end }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "untrackurl.fullname" . }}
+  labels:
+    {{- include "untrackurl.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "untrackurl.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        {{- if and .Values.vpn.enabled (not .Values.vpn.existingSecret) }}
+        checksum/vpn-secret: {{ include (print $.Template.BasePath "/vpn-secret.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "untrackurl.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if .Values.vpn.enabled }}
+      # All traffic, DNS included, goes through gluetun's tunnel and its DNS server on localhost.
+      dnsPolicy: None
+      dnsConfig:
+        nameservers: [127.0.0.1]
+      {{- end }}
+      containers:
+        - name: untrackurl
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - { name: PORT, value: "8080" }
+            - { name: RESOLVE_ENABLED, value: {{ .Values.config.resolveEnabled | quote }} }
+            - { name: RESOLVE_RATE_PER_MINUTE, value: {{ .Values.config.resolveRatePerMinute | quote }} }
+            - { name: RESOLVE_TIMEOUT_SECS, value: {{ .Values.config.resolveTimeoutSecs | quote }} }
+            - { name: RESOLVE_MAX_HOPS, value: {{ .Values.config.resolveMaxHops | quote }} }
+            - { name: TRUST_FORWARDED_FOR, value: {{ .Values.config.trustForwardedFor | quote }} }
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+        {{- if .Values.vpn.enabled }}
+        - name: gluetun
+          image: "{{ .Values.vpn.image.repository }}:{{ .Values.vpn.image.tag }}"
+          imagePullPolicy: {{ .Values.vpn.image.pullPolicy }}
+          securityContext:
+            capabilities:
+              add: [NET_ADMIN]
+          env:
+            - { name: VPN_SERVICE_PROVIDER, value: {{ .Values.vpn.provider | quote }} }
+            - { name: VPN_TYPE, value: {{ .Values.vpn.type | quote }} }
+            {{- with .Values.vpn.serverCountries }}
+            - { name: SERVER_COUNTRIES, value: {{ . | quote }} }
+            {{- end }}
+            # Let the Service and kubelet probes reach the app through gluetun's firewall.
+            - { name: FIREWALL_INPUT_PORTS, value: "8080" }
+            {{- if eq .Values.vpn.type "wireguard" }}
+            - name: WIREGUARD_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ include "untrackurl.vpnSecretName" . }}, key: WIREGUARD_PRIVATE_KEY }
+            {{- else }}
+            - name: OPENVPN_USER
+              valueFrom:
+                secretKeyRef: { name: {{ include "untrackurl.vpnSecretName" . }}, key: OPENVPN_USER }
+            - name: OPENVPN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ include "untrackurl.vpnSecretName" . }}, key: OPENVPN_PASSWORD }
+            {{- end }}
+            {{- range $k, $v := .Values.vpn.extraEnv }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+          {{- if .Values.vpn.tunDevice }}
+          volumeMounts:
+            - { name: tun, mountPath: /dev/net/tun }
+          {{- end }}
+          resources:
+            {{- toYaml .Values.vpn.resources | nindent 12 }}
+        {{- end }}
+      {{- if and .Values.vpn.enabled .Values.vpn.tunDevice }}
+      volumes:
+        - name: tun
+          hostPath:
+            path: /dev/net/tun
+            type: CharDevice
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

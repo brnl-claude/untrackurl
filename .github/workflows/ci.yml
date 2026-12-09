@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -42,3 +42,22 @@ jobs:
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  helm:
+    name: helm lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint --strict charts/untrackurl
+      - name: Render with common value combinations
+        run: |
+          set -euo pipefail
+          c=charts/untrackurl
+          helm template t $c > /dev/null
+          helm template t $c --set httpRoute.enabled=true --set authelia.enabled=true --set authelia.protectApi=false > /dev/null
+          helm template t $c --set vpn.enabled=true --set vpn.wireguardPrivateKey=dummy > /dev/null
+          helm template t $c --set vpn.enabled=true --set vpn.type=openvpn --set vpn.existingSecret=protonvpn > /dev/null
+          if helm template t $c --set vpn.enabled=true > /dev/null 2>&1; then
+            echo "expected missing VPN credentials to fail"; exit 1
+          fi

@@ -1,0 +1,12 @@
+UntrackURL {{ .Chart.AppVersion }} is installed.
+{{- if .Values.httpRoute.enabled }}
+Open: {{ range .Values.httpRoute.hostnames }}https://{{ . }} {{ end }}
+{{- else }}
+Try it: kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "untrackurl.fullname" . }} 8080:{{ .Values.service.port }}
+{{- end }}
+{{- if .Values.vpn.enabled }}
+Outgoing traffic (the redirect check) goes through {{ .Values.vpn.provider }} ({{ .Values.vpn.type }}) via the gluetun sidecar.
+{{- end }}
+{{- if .Values.authelia.enabled }}
+The site is protected by Authelia{{ if not .Values.authelia.protectApi }}, except /api/{{ end }}.
+{{- end }}
