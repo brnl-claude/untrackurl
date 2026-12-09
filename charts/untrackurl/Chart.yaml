@@ -8,4 +8,5 @@ appVersion: "0.3.0" # x-release-please-version
 home: https://github.com/brnl-claude/untrackurl
 sources:
   - https://github.com/brnl-claude/untrackurl
-license: MIT OR Apache-2.0
+annotations:
+  artifacthub.io/license: MIT OR Apache-2.0
