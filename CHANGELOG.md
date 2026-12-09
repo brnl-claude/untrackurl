@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/brnl-claude/untrackurl/compare/v0.1.0...v0.2.0) (2026-12-08)
+
+
+### Features
+
+* decoder engine with tracker rules and ClearURLs support ([#8](https://github.com/brnl-claude/untrackurl/issues/8)) ([87a7684](https://github.com/brnl-claude/untrackurl/commit/87a7684f54c478d461e3608592513115eddedaa4))
+
 ## 0.1.0 (2026-12-08)
 
 
