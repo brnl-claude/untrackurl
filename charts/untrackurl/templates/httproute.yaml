@@ -1,0 +1,40 @@
+{{- if .Values.httpRoute.enabled }}
+{{- $fullname := include "untrackurl.fullname" . }}
+{{- $backend := dict "name" $fullname "port" .Values.service.port }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "untrackurl.labels" . | nindent 4 }}
+  {{- with .Values.httpRoute.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  parentRefs:
+    {{- toYaml .Values.httpRoute.parentRefs | nindent 4 }}
+  {{- with .Values.httpRoute.hostnames }}
+  hostnames:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- if and .Values.authelia.enabled (not .Values.authelia.protectApi) }}
+    - matches:
+        - path: { type: PathPrefix, value: /api/ }
+      backendRefs:
+        - {{ toJson $backend }}
+    {{- end }}
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      {{- if .Values.authelia.enabled }}
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: {{ include "untrackurl.autheliaMiddleware" . }}
+      {{- end }}
+      backendRefs:
+        - {{ toJson $backend }}
+{{- end }}

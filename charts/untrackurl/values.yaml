@@ -1,0 +1,100 @@
+replicaCount: 1
+
+image:
+  repository: harbor.my.cloud64.net/untrackurl/untrackurl
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Application settings (see the README for details).
+config:
+  # Allow the visitor-initiated server-side redirect check.
+  resolveEnabled: true
+  resolveRatePerMinute: 10
+  resolveTimeoutSecs: 10
+  resolveMaxHops: 10
+  # Take the client IP from X-Forwarded-For (set by Traefik) for rate limiting.
+  trustForwardedFor: true
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Gateway API HTTPRoute (Traefik terminates TLS and handles certificates).
+httpRoute:
+  enabled: false
+  annotations: {}
+  parentRefs:
+    - name: traefik-gateway
+      namespace: traefik
+      # sectionName: websecure
+  hostnames:
+    - untrackurl.example.com
+
+# Optional Authelia authentication through a Traefik ForwardAuth middleware on the HTTPRoute.
+authelia:
+  enabled: false
+  # Create a Traefik Middleware (traefik.io/v1alpha1). Set to false to use an existing one.
+  createMiddleware: true
+  # Name of the middleware; defaults to "<fullname>-authelia" when created by the chart.
+  middlewareName: ""
+  address: http://authelia.authelia.svc.cluster.local/api/authz/forward-auth
+  authResponseHeaders: [Remote-User, Remote-Groups, Remote-Email, Remote-Name]
+  # Keep /api/ public so a browser extension can use it without logging in.
+  protectApi: true
+
+# Route all outgoing traffic of the pod (the redirect check) through ProtonVPN, using a gluetun
+# sidecar. Requires the NET_ADMIN capability (and /dev/net/tun unless WireGuard runs in the kernel).
+vpn:
+  enabled: false
+  image:
+    repository: qmcgaw/gluetun
+    tag: v3.40.0
+    pullPolicy: IfNotPresent
+  provider: protonvpn
+  # wireguard or openvpn
+  type: wireguard
+  # Use an existing Secret with the keys below (recommended), or set the values here to let the
+  # chart create one. WireGuard: WIREGUARD_PRIVATE_KEY. OpenVPN: OPENVPN_USER, OPENVPN_PASSWORD.
+  existingSecret: ""
+  wireguardPrivateKey: ""
+  openvpnUser: ""
+  openvpnPassword: ""
+  # Passed to gluetun as SERVER_COUNTRIES (comma separated), empty for any.
+  serverCountries: "Netherlands"
+  # Mount /dev/net/tun from the node.
+  tunDevice: true
+  # Extra gluetun environment variables, e.g. {FREE_ONLY: "on", PORT_FORWARD_ONLY: "off"}.
+  extraEnv: {}
+  resources: {}
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    memory: 64Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

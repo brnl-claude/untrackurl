@@ -12,6 +12,8 @@ env:
   REGISTRY: harbor.my.cloud64.net
   # Harbor project/repository; override with the repository variable HARBOR_IMAGE.
   IMAGE: ${{ vars.HARBOR_IMAGE || 'untrackurl/untrackurl' }}
+  # Harbor project/repository path for the Helm chart (OCI); override with HARBOR_CHART_REPO.
+  CHART_REPO: ${{ vars.HARBOR_CHART_REPO || 'untrackurl/charts' }}
 
 jobs:
   release-please:
@@ -104,3 +106,20 @@ jobs:
           docker buildx imagetools create \
             $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
             $(printf '${{ env.REGISTRY }}/${{ env.IMAGE }}@sha256:%s ' *)
+
+  chart:
+    needs: [release-please, manifest]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Package and push the chart
+        env:
+          HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+          HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+        run: |
+          echo "$HARBOR_PASSWORD" | helm registry login "$REGISTRY" -u "$HARBOR_USERNAME" --password-stdin
+          helm package charts/untrackurl --destination dist
+          helm push dist/untrackurl-*.tgz "oci://$REGISTRY/$CHART_REPO"
