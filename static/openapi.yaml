@@ -1,0 +1,122 @@
+openapi: 3.1.0
+info:
+  title: UntrackURL API
+  version: "{{VERSION}}"
+  description: Remove tracking from links. Submitted URLs are never stored or logged.
+  license:
+    name: MIT OR Apache-2.0
+servers:
+  - url: /api/v1
+paths:
+  /version:
+    get:
+      summary: Version and enabled features
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, version, resolve_enabled]
+                properties:
+                  name: { type: string }
+                  version: { type: string, example: "0.3.0" }
+                  resolve_enabled: { type: boolean }
+  /clean:
+    get:
+      summary: Clean a URL (offline, no network requests)
+      parameters:
+        - { name: url, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/Cleaned" }
+        "400": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Clean a URL (offline, no network requests)
+      requestBody: { $ref: "#/components/requestBodies/Url" }
+      responses:
+        "200": { $ref: "#/components/responses/Cleaned" }
+        "400": { $ref: "#/components/responses/Error" }
+  /resolve:
+    post:
+      summary: Follow a tracker's redirect chain server-side to reveal the destination
+      description: >
+        Contacts the tracker, which tells the sender the link was clicked. Stops as soon as the
+        chain leaves known trackers, so the destination itself is not contacted. Only public
+        addresses on ports 80/443 are contacted. Rate limited per client.
+      requestBody: { $ref: "#/components/requestBodies/Url" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hops, result]
+                properties:
+                  hops: { type: array, items: { type: string }, description: URLs visited, starting with the input }
+                  result: { $ref: "#/components/schemas/Cleaned" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+components:
+  requestBodies:
+    Url:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [url]
+            properties:
+              url: { type: string, maxLength: 8192 }
+  responses:
+    Cleaned:
+      description: OK
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Cleaned" }
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string }
+  schemas:
+    Cleaned:
+      type: object
+      required: [url, changed, redirect_required, steps]
+      properties:
+        url: { type: string, description: The cleaned URL }
+        changed: { type: boolean }
+        redirect_required:
+          type: boolean
+          description: The tracker hides the destination; only /resolve can reveal it.
+        steps:
+          type: array
+          items:
+            type: object
+            required: [rule, action]
+            properties:
+              rule: { type: string }
+              action:
+                oneOf:
+                  - type: object
+                    required: [type, url]
+                    properties:
+                      type: { const: unwrap }
+                      url: { type: string }
+                  - type: object
+                    required: [type, params]
+                    properties:
+                      type: { const: strip_params }
+                      params: { type: array, items: { type: string } }
+                  - type: object
+                    required: [type]
+                    properties:
+                      type: { const: raw_rule }

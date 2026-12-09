@@ -3,6 +3,7 @@ use std::net::SocketAddr;
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
     tracing_subscriber::fmt::init();
+    let config = untrackurl::Config::from_env();
 
     let port: u16 = std::env::var("PORT")
         .ok()
@@ -12,9 +13,12 @@ async fn main() -> std::io::Result<()> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!(version = untrackurl::VERSION, %addr, "listening");
 
-    axum::serve(listener, untrackurl::app())
-        .with_graceful_shutdown(shutdown_signal())
-        .await
+    axum::serve(
+        listener,
+        untrackurl::app(&config).into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown_signal())
+    .await
 }
 
 async fn shutdown_signal() {
