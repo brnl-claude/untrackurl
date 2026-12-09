@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/brnl-claude/untrackurl/compare/v0.3.0...v0.4.0) (2026-12-09)
+
+
+### Features
+
+* Helm chart with Gateway API, ProtonVPN sidecar and Authelia ([#13](https://github.com/brnl-claude/untrackurl/issues/13)) ([827a186](https://github.com/brnl-claude/untrackurl/commit/827a186e08f2267c5513aeae0c26e1662c429e34))
+
+
+### Bug Fixes
+
+* bump chart appVersion on release and repair the PR title check ([#15](https://github.com/brnl-claude/untrackurl/issues/15)) ([fb318a5](https://github.com/brnl-claude/untrackurl/commit/fb318a5cfcdfdd7e4045a1ba726c6fc5d76d00b7))
+
 ## [0.3.0](https://github.com/brnl-claude/untrackurl/compare/v0.2.0...v0.3.0) (2026-12-09)
 
 

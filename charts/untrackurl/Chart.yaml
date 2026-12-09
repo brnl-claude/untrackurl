@@ -3,8 +3,8 @@ name: untrackurl
 description: Remove tracking from links in e-mails. Web page and API, optionally with a ProtonVPN gateway for the redirect check.
 type: application
 # Both versions are bumped by release-please together with the app.
-version: 0.3.0 # x-release-please-version
-appVersion: "0.3.0" # x-release-please-version
+version: 0.4.0 # x-release-please-version
+appVersion: "0.4.0" # x-release-please-version
 home: https://github.com/brnl-claude/untrackurl
 sources:
   - https://github.com/brnl-claude/untrackurl
