@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/brnl-claude/untrackurl/compare/v0.2.0...v0.3.0) (2026-12-09)
+
+
+### Features
+
+* web page and API with optional redirect check ([#11](https://github.com/brnl-claude/untrackurl/issues/11)) ([7fda101](https://github.com/brnl-claude/untrackurl/commit/7fda1012dd4eb8e6ca58ee4773db932055d206a1))
+
 ## [0.2.0](https://github.com/brnl-claude/untrackurl/compare/v0.1.0...v0.2.0) (2026-12-08)
 
 
