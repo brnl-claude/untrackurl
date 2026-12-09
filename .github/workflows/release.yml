@@ -26,8 +26,15 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  image:
+  # Release PRs are opened with GITHUB_TOKEN, which does not trigger CI on them,
+  # so the release commit is verified here before any image is pushed.
+  ci:
     needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    needs: [release-please, ci]
     if: needs.release-please.outputs.release_created == 'true'
     strategy:
       matrix:
