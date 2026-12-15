@@ -114,7 +114,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - name: Package and push the chart
         env:
           HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
